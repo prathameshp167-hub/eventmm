@@ -1,0 +1,275 @@
+{% from 'index.html' import head, navbar, flashes, scripts, page_header, status_badge with context %}
+<!DOCTYPE html>
+<html lang="en">
+<head>{{ head('Cost Management') }}</head>
+<body>
+{{ navbar() }}
+
+<div class="container py-4">
+    {{ flashes() }}
+    {{ page_header('cash-coin', 'Cost Management', 'Maintain prices and build the final cost for each event.') }}
+
+    <ul class="nav nav-pills mb-4 gap-2" role="tablist">
+        <li class="nav-item"><button class="nav-link {{ 'active' if tab != 'catalog' }}" data-bs-toggle="pill" data-bs-target="#tabCosts" type="button"><i class="bi bi-receipt me-1"></i>Event Costs</button></li>
+        <li class="nav-item"><button class="nav-link {{ 'active' if tab == 'catalog' }}" data-bs-toggle="pill" data-bs-target="#tabCatalog" type="button"><i class="bi bi-tags me-1"></i>Price Catalog</button></li>
+    </ul>
+
+    <div class="tab-content">
+
+        <!-- ===================== EVENT COSTS ===================== -->
+        <div class="tab-pane fade {{ 'show active' if tab != 'catalog' }}" id="tabCosts">
+            <div class="card mb-4">
+                <div class="card-body">
+                    <form method="GET" action="{{ url_for('cost_management') }}" class="row g-2 align-items-end">
+                        <div class="col-md-9">
+                            <label for="event_id" class="form-label">Select an event</label>
+                            <select class="form-select" id="event_id" name="event_id" onchange="this.form.submit()">
+                                <option value="">— Choose event —</option>
+                                {% for e in events %}
+                                <option value="{{ e.id }}" {{ 'selected' if selected and selected.id == e.id }}>
+                                    {{ e.title }} — {{ e.guest_name }} ({{ e.status }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3"><button class="btn btn-primary w-100"><i class="bi bi-arrow-repeat me-1"></i>Load</button></div>
+                    </form>
+                </div>
+            </div>
+
+            {% if selected %}
+            {% set can_edit = selected.status != 'Approved' %}
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
+                    <div class="text-muted small">Guest</div><div class="fw-semibold">{{ selected.guest_name }}</div>
+                    <div class="small text-muted">{{ selected.event_date }} · {{ selected.guest_count }} guests</div>
+                </div></div></div>
+                <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
+                    <div class="text-muted small">Status</div><div class="mt-1">{{ status_badge(selected.status) }}</div>
+                </div></div></div>
+                <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
+                    <div class="text-muted small">Guest's Current Budget</div>
+                    <div class="fs-5 fw-bold">{{ selected.current_budget|money }}</div>
+                </div></div></div>
+                <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
+                    <div class="text-muted small">Total Cost</div>
+                    <div class="fs-5 fw-bold">{{ selected.total_cost|money }}</div>
+                    {% if selected.current_budget is not none and selected.total_cost > 0 %}
+                        {% if selected.total_cost > selected.current_budget %}
+                        <div class="small text-danger">{{ (selected.total_cost - selected.current_budget)|money }} over budget</div>
+                        {% else %}
+                        <div class="small text-success">{{ (selected.current_budget - selected.total_cost)|money }} under budget</div>
+                        {% endif %}
+                    {% endif %}
+                </div></div></div>
+            </div>
+
+            {% if can_edit %}
+            <div class="card mb-4">
+                <div class="card-header"><i class="bi bi-plus-circle me-1"></i>Add Cost Item</div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('add_cost') }}" class="row g-2 align-items-end">
+                        <input type="hidden" name="event_id" value="{{ selected.id }}">
+                        <div class="col-lg-3">
+                            <label class="form-label small">From price catalog</label>
+                            <select class="form-select" id="catalogPick">
+                                <option value="">Custom item</option>
+                                {% for p in catalog %}
+                                <option value="{{ p.id }}" data-item="{{ p.item }}" data-category="{{ p.category }}" data-price="{{ p.unit_price }}">
+                                    {{ p.item }} ({{ p.unit_price|money }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-lg-3">
+                            <label class="form-label small">Item</label>
+                            <input type="text" class="form-control" id="costItem" name="item" required>
+                        </div>
+                        <div class="col-lg-2">
+                            <label class="form-label small">Category</label>
+                            <select class="form-select" id="costCategory" name="category" required>
+                                {% for c in COST_CATEGORIES %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6 col-lg-1">
+                            <label class="form-label small">Qty</label>
+                            <input type="number" class="form-control" id="costQty" name="quantity" min="1" value="1" required>
+                        </div>
+                        <div class="col-6 col-lg-2">
+                            <label class="form-label small">Unit Price</label>
+                            <input type="number" class="form-control" id="costPrice" name="unit_price" min="0" step="0.01" required>
+                        </div>
+                        <div class="col-lg-1 d-grid"><button class="btn btn-primary"><i class="bi bi-plus-lg"></i></button></div>
+                    </form>
+                </div>
+            </div>
+            {% else %}
+            <div class="alert alert-success"><i class="bi bi-lock me-1"></i>This event was approved by the guest at {{ selected.approved_cost|money }}. Its costs are locked.</div>
+            {% endif %}
+
+            <div class="card">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span>Cost Items — {{ selected.title }}</span>
+                    {% if can_edit %}
+                    <form method="POST" action="{{ url_for('submit_cost', event_id=selected.id) }}">
+                        <button class="btn btn-success btn-sm" {{ 'disabled' if selected.status == 'Cost Proposed' or not costs }}>
+                            <i class="bi bi-send me-1"></i>{{ 'Sent for approval' if selected.status == 'Cost Proposed' else 'Send final cost for approval' }}
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead><tr><th>Item</th><th>Category</th><th>Qty</th><th>Unit Price</th><th>Line Total</th>{% if can_edit %}<th class="text-end">Actions</th>{% endif %}</tr></thead>
+                        <tbody>
+                            {% for c in costs %}
+                            <tr>
+                                <td class="fw-semibold">{{ c.item }}</td>
+                                <td><span class="badge text-bg-light border">{{ c.category }}</span></td>
+                                <td>{{ c.quantity }}</td>
+                                <td>{{ c.unit_price|money }}</td>
+                                <td class="fw-semibold">{{ (c.quantity * c.unit_price)|money }}</td>
+                                {% if can_edit %}
+                                <td class="text-end text-nowrap">
+                                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editCost{{ c.id }}"><i class="bi bi-pencil"></i></button>
+                                    <form method="POST" action="{{ url_for('delete_cost', cost_id=c.id) }}" class="d-inline" onsubmit="return confirm('Delete this cost item?')">
+                                        <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </td>
+                                {% endif %}
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="6" class="text-center text-muted py-4">No cost items yet. Add the first one above.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                        {% if costs %}
+                        <tfoot><tr class="table-light"><td colspan="4" class="text-end fw-bold">Final Cost</td><td class="fw-bold">{{ selected.total_cost|money }}</td>{% if can_edit %}<td></td>{% endif %}</tr></tfoot>
+                        {% endif %}
+                    </table>
+                </div>
+            </div>
+
+            {% if can_edit %}
+            {% for c in costs %}
+            <div class="modal fade" id="editCost{{ c.id }}" tabindex="-1">
+                <div class="modal-dialog"><div class="modal-content">
+                    <form method="POST" action="{{ url_for('edit_cost', cost_id=c.id) }}">
+                        <div class="modal-header"><h5 class="modal-title">Edit Cost Item</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                        <div class="modal-body">
+                            <div class="mb-3"><label class="form-label">Item</label><input type="text" class="form-control" name="item" value="{{ c.item }}" required></div>
+                            <div class="mb-3"><label class="form-label">Category</label>
+                                <select class="form-select" name="category" required>
+                                    {% for cat in COST_CATEGORIES %}<option value="{{ cat }}" {{ 'selected' if c.category == cat }}>{{ cat }}</option>{% endfor %}
+                                </select></div>
+                            <div class="row">
+                                <div class="col-6"><label class="form-label">Quantity</label><input type="number" class="form-control" name="quantity" min="1" value="{{ c.quantity }}" required></div>
+                                <div class="col-6"><label class="form-label">Unit Price</label><input type="number" class="form-control" name="unit_price" min="0" step="0.01" value="{{ c.unit_price }}" required></div>
+                            </div>
+                        </div>
+                        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Save</button></div>
+                    </form>
+                </div></div>
+            </div>
+            {% endfor %}
+            {% endif %}
+            {% else %}
+            <div class="alert alert-info"><i class="bi bi-info-circle me-1"></i>Choose an event above to manage its costs.</div>
+            {% endif %}
+        </div>
+
+        <!-- ===================== PRICE CATALOG ===================== -->
+        <div class="tab-pane fade {{ 'show active' if tab == 'catalog' }}" id="tabCatalog">
+            <div class="card mb-4">
+                <div class="card-header"><i class="bi bi-plus-circle me-1"></i>Add Price</div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('add_price') }}" class="row g-2 align-items-end">
+                        <div class="col-md-5"><label class="form-label small">Item / Service</label><input type="text" class="form-control" name="item" required></div>
+                        <div class="col-md-3"><label class="form-label small">Category</label>
+                            <select class="form-select" name="category" required>
+                                {% for c in COST_CATEGORIES %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+                            </select></div>
+                        <div class="col-md-2"><label class="form-label small">Unit Price ({{ CURRENCY }})</label><input type="number" class="form-control" name="unit_price" min="0" step="0.01" required></div>
+                        <div class="col-md-2 d-grid"><button class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add</button></div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span>Price Catalog <span class="badge text-bg-secondary">{{ catalog|length }}</span></span>
+                    <input type="search" id="catalogSearch" class="form-control form-control-sm" style="max-width:260px" placeholder="Search items or categories...">
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead><tr><th>Item</th><th>Category</th><th>Unit Price</th><th class="text-end">Actions</th></tr></thead>
+                        <tbody>
+                            {% for p in catalog %}
+                            <tr class="catalog-row">
+                                <td class="fw-semibold">{{ p.item }}</td>
+                                <td><span class="badge text-bg-light border">{{ p.category }}</span></td>
+                                <td>{{ p.unit_price|money }}</td>
+                                <td class="text-end text-nowrap">
+                                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editPrice{{ p.id }}"><i class="bi bi-pencil"></i></button>
+                                    <form method="POST" action="{{ url_for('delete_price', price_id=p.id) }}" class="d-inline" onsubmit="return confirm('Remove this price from the catalog?')">
+                                        <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-center text-muted py-4">The catalog is empty.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-footer bg-white small text-muted">Changing a catalog price does not change cost items that were already added to events.</div>
+            </div>
+
+            {% for p in catalog %}
+            <div class="modal fade" id="editPrice{{ p.id }}" tabindex="-1">
+                <div class="modal-dialog"><div class="modal-content">
+                    <form method="POST" action="{{ url_for('edit_price', price_id=p.id) }}">
+                        <div class="modal-header"><h5 class="modal-title">Edit Price</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                        <div class="modal-body">
+                            <div class="mb-3"><label class="form-label">Item / Service</label><input type="text" class="form-control" name="item" value="{{ p.item }}" required></div>
+                            <div class="mb-3"><label class="form-label">Category</label>
+                                <select class="form-select" name="category" required>
+                                    {% for cat in COST_CATEGORIES %}<option value="{{ cat }}" {{ 'selected' if p.category == cat }}>{{ cat }}</option>{% endfor %}
+                                </select></div>
+                            <div><label class="form-label">Unit Price ({{ CURRENCY }})</label><input type="number" class="form-control" name="unit_price" min="0" step="0.01" value="{{ p.unit_price }}" required></div>
+                        </div>
+                        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Save</button></div>
+                    </form>
+                </div></div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+{{ scripts() }}
+<script>
+    // Fill the cost form from a catalog item
+    const pick = document.getElementById('catalogPick');
+    if (pick) {
+        pick.addEventListener('change', () => {
+            const o = pick.selectedOptions[0];
+            if (!o.value) return;
+            document.getElementById('costItem').value = o.dataset.item;
+            document.getElementById('costCategory').value = o.dataset.category;
+            document.getElementById('costPrice').value = o.dataset.price;
+        });
+    }
+
+    // Client-side search for the price catalog
+    const search = document.getElementById('catalogSearch');
+    if (search) {
+        search.addEventListener('input', () => {
+            const term = search.value.toLowerCase();
+            document.querySelectorAll('.catalog-row').forEach(row => {
+                row.style.display = row.textContent.toLowerCase().includes(term) ? '' : 'none';
+            });
+        });
+    }
+</script>
+</body>
+</html>

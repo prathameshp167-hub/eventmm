@@ -1,0 +1,72 @@
+{% from 'index.html' import head, navbar, flashes, scripts, page_header with context %}
+<!DOCTYPE html>
+<html lang="en">
+<head>{{ head('About') }}</head>
+<body>
+{{ navbar() }}
+
+<div class="container py-4">
+    {{ flashes() }}
+    {{ page_header('info-circle', 'About EventPro', 'A simple workflow for planning, costing and approving events.') }}
+
+    <div class="card mb-4">
+        <div class="card-body p-4">
+            <h5 class="fw-bold">What is EventPro?</h5>
+            <p class="text-muted mb-0">
+                EventPro is an event management platform that brings guests and event managers together.
+                Guests describe the event they want and share their budget. Managers price every service
+                and send back a final cost. Nothing is confirmed until the guest approves that cost, so
+                both sides always know where they stand.
+            </p>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="card h-100"><div class="card-body p-4">
+                <div class="feature-icon mb-3"><i class="bi bi-person"></i></div>
+                <h5 class="fw-bold">Guests can</h5>
+                <ul class="text-muted mb-0">
+                    <li>Create, edit and delete their events</li>
+                    <li>Inform and update the current budget</li>
+                    <li>Review the manager's itemised cost</li>
+                    <li>Approve or reject the final cost</li>
+                    <li>Track everything on a personal dashboard</li>
+                </ul>
+            </div></div>
+        </div>
+        <div class="col-md-6">
+            <div class="card h-100"><div class="card-body p-4">
+                <div class="feature-icon mb-3"><i class="bi bi-briefcase"></i></div>
+                <h5 class="fw-bold">Managers can</h5>
+                <ul class="text-muted mb-0">
+                    <li>Maintain the price catalog</li>
+                    <li>Create, update and delete cost items per event</li>
+                    <li>Compare costs with the guest's budget</li>
+                    <li>Send the final cost to the guest for approval</li>
+                    <li>Monitor all events and revenue on the dashboard</li>
+                </ul>
+            </div></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">Event status workflow</div>
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="badge rounded-pill text-bg-secondary">Requested</span><i class="bi bi-arrow-right"></i>
+                <span class="badge rounded-pill text-bg-warning">Cost Proposed</span><i class="bi bi-arrow-right"></i>
+                <span class="badge rounded-pill text-bg-success">Approved</span>
+                <span class="text-muted mx-2">or</span>
+                <span class="badge rounded-pill text-bg-danger">Rejected</span>
+            </div>
+            <p class="text-muted small mt-3 mb-0">
+                Editing an event or changing its costs after a proposal sends it back to <strong>Requested</strong>,
+                so the guest never approves a cost that is out of date. Approved events are locked.
+            </p>
+        </div>
+    </div>
+</div>
+{{ scripts() }}
+</body>
+</html>

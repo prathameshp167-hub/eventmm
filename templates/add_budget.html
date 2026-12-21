@@ -1,0 +1,78 @@
+{% from 'index.html' import head, navbar, flashes, scripts, page_header, status_badge with context %}
+<!DOCTYPE html>
+<html lang="en">
+<head>{{ head('Add Budget') }}</head>
+<body>
+{{ navbar() }}
+
+<div class="container py-4">
+    {{ flashes() }}
+    {% call page_header('wallet2', 'Inform Current Budget', 'Tell the manager how much you plan to spend.') %}
+        <a href="{{ url_for('view_budgets') }}" class="btn btn-outline-secondary"><i class="bi bi-list-ul me-1"></i>View Budgets</a>
+    {% endcall %}
+
+    <div class="row g-4 justify-content-center">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-body p-4">
+                    {% if events %}
+                    <form method="POST" action="{{ url_for('add_budget') }}">
+                        <div class="mb-3">
+                            <label for="event_id" class="form-label">Event</label>
+                            <select class="form-select" id="event_id" name="event_id" required>
+                                <option value="" disabled {{ 'selected' if not selected }}>Select event</option>
+                                {% for e in events %}
+                                <option value="{{ e.id }}" data-budget="{{ e.current_budget or '' }}" data-cost="{{ e.total_cost }}" {{ 'selected' if selected == e.id }}>
+                                    {{ e.title }} ({{ e.event_date }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text" id="eventInfo"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="amount" class="form-label">Current Budget ({{ CURRENCY }})</label>
+                            <input type="number" class="form-control" id="amount" name="amount" min="1" step="0.01" required>
+                        </div>
+                        <div class="mb-4">
+                            <label for="note" class="form-label">Note <small class="text-muted">(optional)</small></label>
+                            <input type="text" class="form-control" id="note" name="note" placeholder="e.g. Increased after sponsor confirmation">
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-check2-circle me-1"></i>Save Budget</button>
+                    </form>
+                    {% else %}
+                    <div class="alert alert-info mb-0">
+                        You have no events yet. <a href="{{ url_for('add_event') }}">Create an event</a> first.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-lightbulb me-1"></i>Good to know</div>
+                <div class="card-body small text-muted">
+                    <p>The newest budget you add becomes the <strong>current budget</strong>. Earlier entries stay in the history.</p>
+                    <p class="mb-0">The manager compares your current budget with the cost before sending the final amount for your approval.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{{ scripts() }}
+<script>
+    const sel = document.getElementById('event_id');
+    const info = document.getElementById('eventInfo');
+    const fmt = v => {{ CURRENCY|tojson }} + Number(v).toLocaleString();
+    function showInfo() {
+        if (!sel) return;
+        const o = sel.selectedOptions[0];
+        if (!o || !o.value) { info.textContent = ''; return; }
+        const parts = [];
+        parts.push(o.dataset.budget ? 'Current budget: ' + fmt(o.dataset.budget) : 'No budget informed yet');
+        if (Number(o.dataset.cost) > 0) parts.push('Cost estimate: ' + fmt(o.dataset.cost));
+        info.textContent = parts.join(' · ');
+    }
+    if (sel) { sel.addEventListener('change', showInfo); showInfo(); }
+</script>
+</body>
+</html>

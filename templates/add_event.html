@@ -1,0 +1,74 @@
+{% from 'index.html' import head, navbar, flashes, scripts, page_header with context %}
+<!DOCTYPE html>
+<html lang="en">
+<head>{{ head('Edit Event' if event else 'Add Event') }}</head>
+<body>
+{{ navbar() }}
+
+<div class="container py-4">
+    {{ flashes() }}
+    {% call page_header('calendar-plus', 'Edit Event' if event else 'Add Event',
+                        'Update the details of your event.' if event else 'Tell us about the event you want to organise.') %}
+        <a href="{{ url_for('view_events') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back</a>
+    {% endcall %}
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body p-4">
+                    {% if event and event.status in ['Cost Proposed', 'Rejected'] %}
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle me-1"></i>
+                        Saving changes will send this event back to <strong>Requested</strong> so the manager can review the cost again.
+                    </div>
+                    {% endif %}
+                    <form method="POST" action="{{ url_for('edit_event', event_id=event.id) if event else url_for('add_event') }}">
+                        <div class="row">
+                            <div class="col-md-8 mb-3">
+                                <label for="title" class="form-label">Event Title</label>
+                                <input type="text" class="form-control" id="title" name="title" value="{{ form.get('title', '') }}" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="event_type" class="form-label">Event Type</label>
+                                <select class="form-select" id="event_type" name="event_type" required>
+                                    <option value="" disabled {{ 'selected' if not form.get('event_type') }}>Select type</option>
+                                    {% for t in EVENT_TYPES %}
+                                    <option value="{{ t }}" {{ 'selected' if form.get('event_type') == t }}>{{ t }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="event_date" class="form-label">Date</label>
+                                <input type="date" class="form-control" id="event_date" name="event_date" value="{{ form.get('event_date', '') }}" required>
+                            </div>
+                            <div class="col-md-5 mb-3">
+                                <label for="venue" class="form-label">Venue</label>
+                                <input type="text" class="form-control" id="venue" name="venue" value="{{ form.get('venue', '') }}" required>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="guest_count" class="form-label">No. of Guests</label>
+                                <input type="number" class="form-control" id="guest_count" name="guest_count" min="1" value="{{ form.get('guest_count', '') }}" required>
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <label for="description" class="form-label">Description <small class="text-muted">(optional)</small></label>
+                            <textarea class="form-control" id="description" name="description" rows="4">{{ form.get('description') or '' }}</textarea>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check2-circle me-1"></i>{{ 'Save Changes' if event else 'Create Event' }}</button>
+                            <a href="{{ url_for('view_events') }}" class="btn btn-light">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{{ scripts() }}
+<script>
+    document.getElementById('event_date').min = new Date().toISOString().split('T')[0];
+</script>
+</body>
+</html>

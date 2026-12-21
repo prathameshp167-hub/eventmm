@@ -1,0 +1,98 @@
+{% from 'index.html' import head, navbar, flashes, scripts, page_header, status_badge, pagination with context %}
+<!DOCTYPE html>
+<html lang="en">
+<head>{{ head('Budgets') }}</head>
+<body>
+{{ navbar() }}
+
+<div class="container py-4">
+    {{ flashes() }}
+    {% call page_header('wallet2', 'Budgets', 'Budget entries compared with the manager\'s cost estimate.') %}
+        {% if session['role'] == 'guest' %}
+        <a href="{{ url_for('add_budget') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Budget</a>
+        {% endif %}
+    {% endcall %}
+
+    <!-- Search + filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('view_budgets') }}" class="row g-2">
+                <div class="col-lg-4">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                        <input type="search" class="form-control" name="q" value="{{ q }}" placeholder="Search event, note{{ ', guest' if session['role'] == 'manager' }}...">
+                    </div>
+                </div>
+                <div class="col-lg-3">
+                    <select class="form-select" name="event_id">
+                        <option value="">All events</option>
+                        {% for e in events %}<option value="{{ e.id }}" {{ 'selected' if event_id == e.id }}>{{ e.title }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-lg-3">
+                    <select class="form-select" name="show">
+                        <option value="">All entries (history)</option>
+                        <option value="current" {{ 'selected' if show == 'current' }}>Current budgets only</option>
+                    </select>
+                </div>
+                <div class="col-lg-2 d-flex gap-2">
+                    <button class="btn btn-primary flex-fill"><i class="bi bi-funnel me-1"></i>Filter</button>
+                    <a href="{{ url_for('view_budgets') }}" class="btn btn-light" title="Reset"><i class="bi bi-x-lg"></i></a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Event</th>
+                        {% if session['role'] == 'manager' %}<th>Guest</th>{% endif %}
+                        <th>Budget</th><th>Note</th><th>Informed On</th><th>Cost Estimate</th><th>Check</th>
+                        {% if session['role'] == 'guest' %}<th class="text-end">Actions</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in budgets %}
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">{{ b.event_title }}</div>
+                            {{ status_badge(b.event_status) }}
+                        </td>
+                        {% if session['role'] == 'manager' %}<td>{{ b.guest_name }}</td>{% endif %}
+                        <td class="text-nowrap fw-semibold">
+                            {{ b.amount|money }}
+                            {% if b.is_current %}<span class="badge text-bg-primary ms-1">Current</span>{% endif %}
+                        </td>
+                        <td>{{ b.note or '—' }}</td>
+                        <td class="text-nowrap">{{ b.created_at[:10] }}</td>
+                        <td class="text-nowrap">{{ b.total_cost|money if b.total_cost > 0 else '—' }}</td>
+                        <td>
+                            {% if not b.is_current or b.total_cost == 0 %}<span class="text-muted">—</span>
+                            {% elif b.total_cost <= b.amount %}<span class="badge text-bg-success">Within budget</span>
+                            {% else %}<span class="badge text-bg-danger">Over by {{ (b.total_cost - b.amount)|money }}</span>{% endif %}
+                        </td>
+                        {% if session['role'] == 'guest' %}
+                        <td class="text-end">
+                            <form method="POST" action="{{ url_for('delete_budget', budget_id=b.id) }}" class="d-inline" onsubmit="return confirm('Delete this budget entry?')">
+                                <button class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="8" class="text-center text-muted py-5">
+                        <i class="bi bi-wallet2 fs-1 d-block mb-2"></i>No budget entries found.
+                    </td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {{ pagination(pg, 'view_budgets', filters) }}
+    </div>
+</div>
+{{ scripts() }}
+</body>
+</html>

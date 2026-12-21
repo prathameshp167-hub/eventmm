@@ -1,0 +1,52 @@
+{% from 'index.html' import head, navbar, flashes, scripts, page_header with context %}
+<!DOCTYPE html>
+<html lang="en">
+<head>{{ head('My Profile') }}</head>
+<body>
+{{ navbar() }}
+
+<div class="container py-4">
+    {{ flashes() }}
+    {{ page_header('person-circle', 'My Profile', 'Keep your contact details up to date.') }}
+
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Account Details</span>
+                    <span class="badge text-bg-primary text-capitalize">{{ user.role }}</span>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST" action="{{ url_for('profile') }}">
+                        <div class="mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" value="{{ user.email }}" disabled>
+                        </div>
+                        <div class="mb-3">
+                            <label for="full_name" class="form-label">Full Name</label>
+                            <input type="text" class="form-control" id="full_name" name="full_name" value="{{ user.full_name }}" required>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="phone" class="form-label">Phone</label>
+                                <input type="tel" class="form-control" id="phone" name="phone" value="{{ user.phone }}" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="organization" class="form-label">Organization</label>
+                                <input type="text" class="form-control" id="organization" name="organization" value="{{ user.organization or '' }}">
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <label for="new_password" class="form-label">New Password <small class="text-muted">(leave blank to keep current)</small></label>
+                            <input type="password" class="form-control" id="new_password" name="new_password" minlength="6">
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-check2-circle me-1"></i>Update Profile</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{{ scripts() }}
+</body>
+</html>
